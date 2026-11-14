@@ -548,7 +548,7 @@ $('#btnClearProduct').addEventListener('click', ()=> setRepProduct(''));
 function matchFilters(rec){
   for(const k of DIM_KEYS){
     const v = state.filters[k];
-    if(v && String(rec[k]??'')!==v) return false;
+    if(v && !matchKey(rec, k, v)) return false;
   }
   return true;
 }
@@ -558,6 +558,11 @@ function inMonthRange(m){
   if(state.trendFrom && m < state.trendFrom) return false;
   if(state.trendTo && m > state.trendTo) return false;
   return true;
+}
+// 工程师维度统一匹配：安装单元用 '工程师'，维修单明细用 '安装工程师'（被考核=安装工程师），两者需同时命中
+function matchKey(rec, k, v){
+  if(k==='工程师') return String(rec['工程师']??'')===v || String(rec['安装工程师']??'')===v;
+  return String(rec[k]??'')===v;
 }
 function filteredFact(){ return DATA.fact.filter(r=> matchFilters(r) && inMonthRange(r['月份'])); }
 function filteredRepairs(){
@@ -594,7 +599,7 @@ function modeVal(arr){
 function aggregateDim(dim){
   const f = state.filters;
   const matched = DATA.fact.filter(r=>{
-    for(const k of DIM_KEYS){ if(k===dim) continue; const v=f[k]; if(v && String(r[k]??'')!==v) return false; }
+    for(const k of DIM_KEYS){ if(k===dim) continue; const v=f[k]; if(v && !matchKey(r, k, v)) return false; }
     if(!inMonthRange(r['月份'])) return false;
     return true;
   });
@@ -625,7 +630,7 @@ function aggregateDim(dim){
   const repByDim = {};
   if(dim!=='工程师'){
     DATA.repairs.forEach(r=>{
-      for(const k of DIM_KEYS){ if(k===dim) continue; const v=f[k]; if(v && String(r[k]??'')!==v) return; }
+      for(const k of DIM_KEYS){ if(k===dim) continue; const v=f[k]; if(v && !matchKey(r, k, v)) return; }
       if(!inMonthRange(r['月份'])) return;
       const k=r[dim]; if(!k) return;
       if(!repByDim[k]) repByDim[k]={m:0,u:0};
